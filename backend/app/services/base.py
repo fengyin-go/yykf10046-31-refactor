@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.services.confirmation import apply_confirmation
 from app.store import store
 
 
@@ -83,9 +84,14 @@ class BaseModuleService:
             if any(row.get(field) == entry[field] and row['status'] == hold['source_status']
                    for row in store.rows(hold['source'])):
                 return None, hold['message']
-        entry["status"] = target
-        entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
-        entry["abnormal"] = action in self.NEGATIVE_ACTIONS
+        apply_confirmation(
+            entry,
+            self.MODULE,
+            action,
+            target,
+            negative_actions=self.NEGATIVE_ACTIONS,
+            terminal_status=self.STATUS_ORDER[-1],
+        )
         return entry, f"{self.ENTITY}已{action}"
 
     def domain_snapshot(self) -> dict[str, Any]:
